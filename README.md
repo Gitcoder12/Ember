@@ -339,3 +339,9 @@ This section supplements the maintainer-authored README above; it does not repla
 - Predicting biryani temperature after a delayed delivery
 - Comparing insulated and standard food packaging
 - Estimating heat loss caused by pickup delays and extra delivery stops
+
+---
+
+## Repository navigation
+
+[Alphabetical file index](FILE_INDEX.md)
