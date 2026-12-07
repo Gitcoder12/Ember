@@ -1,5 +1,29 @@
 # Ember 🔥
 
+<!-- BOOK-NAV-START -->
+## Contents
+
+| Chapter | Type |
+|---|---|
+| 01 · [Quickstart](#quickstart) | Chapter |
+| 02 · [Status and honesty](#status-and-honesty) | Chapter |
+| 03 · [Why Ember?](#why-ember) | Chapter |
+| 04 · [What Ember Does](#what-ember-does) | Chapter |
+| 05 · [MVP](#mvp) | Chapter |
+| 06 · [Example](#example) | Section |
+| 07 · [Architecture](#architecture) | Chapter |
+| 08 · [Project Structure](#project-structure) | Chapter |
+| 09 · [Heat Risk Model](#heat-risk-model) | Chapter |
+| 10 · [Suggested API](#suggested-api) | Chapter |
+| 11 · [Predict heat risk](#predict-heat-risk) | Section |
+| 12 · [Submit a heat rating](#submit-a-heat-rating) | Section |
+| 13 · [Development Roadmap](#development-roadmap) | Chapter |
+| 14 · [Phase 1 — Foundation](#phase-1-foundation) | Section |
+<!-- BOOK-NAV-END -->
+
+---
+
+
 **Stop eating cold delivery food.**
 
 Ember is a heat-aware food-delivery intelligence layer designed to predict whether a meal will arrive hot, identify where heat is being lost, and help customers, restaurants, and delivery partners act before the experience goes bad.
@@ -340,8 +364,3 @@ This section supplements the maintainer-authored README above; it does not repla
 - Comparing insulated and standard food packaging
 - Estimating heat loss caused by pickup delays and extra delivery stops
 
----
-
-## Repository navigation
-
-[Alphabetical file index](FILE_INDEX.md)
