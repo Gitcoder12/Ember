@@ -345,3 +345,17 @@ This section supplements the maintainer-authored README above; it does not repla
 ## Repository navigation
 
 [Alphabetical file index](FILE_INDEX.md)
+
+## Engineering magazines & research journals
+
+**Engineering and food-industry magazines**
+- [IEEE Spectrum](https://spectrum.ieee.org/) — sensing, automation and engineering systems.
+- [Popular Mechanics](https://www.popularmechanics.com/) — practical engineering and thermal technology.
+- [Food Engineering](https://www.foodengineeringmag.com/) — food processing, packaging and plant operations.
+
+**Peer-reviewed research**
+- [Journal of Food Engineering](https://www.sciencedirect.com/journal/journal-of-food-engineering) — food processes, packaging and thermal behaviour.
+- [International Journal of Refrigeration](https://www.sciencedirect.com/journal/international-journal-of-refrigeration) — refrigeration and cold-chain systems.
+- [Applied Thermal Engineering](https://www.sciencedirect.com/journal/applied-thermal-engineering) — heat transfer and thermal systems.
+
+**Evidence rule:** calibrate cooling assumptions with measured probe data and documented packaging/food conditions. Published coefficients are context-dependent; do not claim food-safety assurance from temperature-retention estimates.
