@@ -112,3 +112,28 @@ def test_app_fails_fast_on_corrupt_calibration(
         monkeypatch.delenv("EMBER_CALIBRATION_PATH")
         get_settings.cache_clear()
     assert TestClient(create_app()).get("/health").status_code == 200
+
+
+def test_blank_and_valid_calibration_env_var_report_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("EMBER_CALIBRATION_PATH", "   ")
+    get_settings.cache_clear()
+    try:
+        resp = TestClient(create_app()).get("/")
+        assert resp.status_code == 200
+        assert resp.json()["calibration_mode"] == "assumed_defaults"
+
+        cal_file = tmp_path / "calibration.json"
+        cal_file.write_text(json.dumps({"packaging_half_life_min": {"standard": 55}}))
+        monkeypatch.setenv("EMBER_CALIBRATION_PATH", str(cal_file))
+        get_settings.cache_clear()
+        resp = TestClient(create_app()).get("/")
+        assert resp.status_code == 200
+        assert resp.json()["calibration_mode"] == "calibrated"
+    finally:
+        monkeypatch.delenv("EMBER_CALIBRATION_PATH", raising=False)
+        get_settings.cache_clear()

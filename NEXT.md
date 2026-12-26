@@ -3,9 +3,9 @@
 Single source of truth for continuing work. Update it at the end of every session.
 
 ## Done
-- API: `/health`, `POST /api/v1/predictions/heat-risk`, `POST /api/v1/ratings` (evaluates, does not store)
+- API: `/` (service overview), `/health`, `POST /api/v1/predictions/heat-risk`, `POST /api/v1/ratings` (evaluates, does not store)
 - Physics model (Newton's law), explainable risk factors, 57 C FDA-anchored threshold
-- Refund triage, strict validation, request IDs, safe 500 handler
+- Refund triage, strict validation, request IDs, safe 500 handler, `.env.example`
 - Calibration pipeline: probe-data CSV -> fitted half-lives, bootstrap CIs, held-out error, JSON
 - Tooling: ruff, strict mypy, pytest (coverage gate), Dockerfile, CI workflow
 
@@ -17,9 +17,9 @@ Single source of truth for continuing work. Update it at the end of every sessio
 - Ratings are not persisted; Docker image and CI were not run in the authoring sandbox
 
 ## Next, in priority order
-1. **Collect real data** (human task): follow `docs/measurement-protocol.md`, aim for 30+ rows per
+1. **Collect real data** (human task): follow `measurement-protocol.md`, aim for 30+ rows per
    packaging type, run `ember-calibrate`. Done when held-out error on real data is reported in
-   `docs/model-card.md`.
+   `model-card.md`.
 2. **Persistence:** SQLAlchemy + SQLite (Postgres via docker-compose). Tables: ratings, prediction
    log. Done when ratings survive a restart and tests cover the repository layer.
 3. **`services/rating_engine.py`:** Bayesian-smoothed restaurant heat score so one bad review does not

@@ -135,3 +135,42 @@ def test_non_text_category_is_rejected_not_coerced() -> None:
 def test_digit_led_food_category_matches_calibration_labels() -> None:
     request = make_request(food_category="65 Chicken")
     assert request.food_category == "65_chicken"
+
+
+def test_repeated_spaces_in_labels_collapse_to_single_underscore() -> None:
+    request = make_request(food_category="Fried   Rice", packaging_type="open  box")
+    assert request.food_category == "fried_rice"
+    assert request.packaging_type == "open_box"
+
+
+def test_settings_normalize_blank_calibration_path_and_validate_log_level() -> None:
+    settings = Settings(calibration_path="   ", log_level=" debug ")  # type: ignore[arg-type]
+    assert settings.calibration_path is None
+    assert settings.log_level == "DEBUG"
+    with pytest.raises(ValidationError):
+        Settings(log_level="verbose")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        Settings(initial_food_temp_c=float("nan"))
+
+
+def test_packaging_attribution_uses_best_calibrated_packaging() -> None:
+    from app.services.cooling import DEFAULT_PARAMETERS, CoolingParameters
+
+    calibrated = CoolingParameters(
+        packaging_half_life_min={
+            **DEFAULT_PARAMETERS.packaging_half_life_min,
+            "insulated": 40.0,
+            "foil": 120.0,
+        },
+        category_factor=DEFAULT_PARAMETERS.category_factor,
+    )
+    result = predict_heat_risk(
+        make_request(
+            packaging_type="insulated",
+            estimated_delivery_minutes=40,
+            pickup_delay_minutes=10,
+        ),
+        SETTINGS,
+        calibrated,
+    )
+    assert any(factor.name == "packaging" for factor in result.risk_factors)

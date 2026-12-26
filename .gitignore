@@ -2,6 +2,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
 .venv/
 venv/
 .env
@@ -15,6 +21,6 @@ models/*.pkl
 models/*.onnx
 
 # Keep directory placeholders
-data/raw/.gitkeep
-data/processed/.gitkeep
-models/.gitkeep
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!models/.gitkeep

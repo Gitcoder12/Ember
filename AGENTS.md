@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Context for any AI coding agent or human contributor. Read this first, then `docs/NEXT.md`.
+Context for any AI coding agent or human contributor. Read this first, then `NEXT.md`.
 
 ## What Ember is
 A heat-aware food-delivery risk service (FastAPI, Python 3.11+). It predicts the probability that an
@@ -23,8 +23,8 @@ app/core/       settings (EMBER_* env), request-ID middleware
 app/models/     pydantic schemas = the trust boundary
 app/services/   cooling.py (physics), heat_prediction.py, refund_engine.py
 app/ml/         observations.py (CSV + validation), calibrate.py (fitter + CLI), synthetic.py (tests only)
-tests/          pytest, coverage gate 90%
-docs/           NEXT.md (status + plan), model-card.md, measurement-protocol.md
+tests/ + test_*.py  pytest suite, coverage gate 90%
+NEXT.md, model-card.md, measurement-protocol.md  status, model limits, and probe collection guide
 ```
 
 ## Rules
@@ -36,7 +36,7 @@ docs/           NEXT.md (status + plan), model-card.md, measurement-protocol.md
 - Never commit secrets, tokens, raw data, or trained artifacts. Never log personal data.
 - Small commits with prefixes: `feat:`, `fix:`, `test:`, `docs:`, `build:`, `ci:`.
 - Git identity comes from existing history (`git log -1`); never invent an email.
-- After finishing work, update `docs/NEXT.md` so the next agent can continue from the repo alone.
+- After finishing work, update `NEXT.md` so the next agent can continue from the repo alone.
 
 ## Key decisions (and why)
 - **Physics first, calibrate before ML.** Newton's law has the right shape; only a few constants

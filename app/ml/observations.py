@@ -17,6 +17,7 @@ from app.models.schemas import PackagingType
 
 SUPPORTED_PACKAGING_TYPES = frozenset(get_args(PackagingType))
 FOOD_CATEGORY_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}$")
+_HORIZONTAL_SPACES = re.compile(r" +")
 
 CSV_COLUMNS = (
     "packaging_type",
@@ -29,6 +30,7 @@ CSV_COLUMNS = (
 MAX_EXPOSURE_MINUTES = 240.0
 MIN_COOLING_SIGNAL_C = 5.0  # initial must exceed ambient by this much to carry any information
 MEASUREMENT_MARGIN_C = 5.0  # slack for probe noise before a reading is called a gross error
+AMBIENT_RANGE_C = (-30.0, 55.0)
 TEMP_RANGE_C = (-30.0, 120.0)
 
 
@@ -49,14 +51,14 @@ class ReadResult:
 
 
 def _normalize_label(text: str | None) -> str:
-    return (text or "").strip().lower().replace(" ", "_")
+    return _HORIZONTAL_SPACES.sub("_", (text or "").strip().lower())
 
 
 def parse_row(row: Mapping[str, str | None]) -> Observation:
     """Parse one CSV row. Raises ValueError whose message is the rejection reason."""
     try:
         ambient, initial, minutes, measured = (
-            float(row[column] or "")
+            float(row.get(column) or "")
             for column in ("ambient_c", "initial_temp_c", "exposure_minutes", "measured_temp_c")
         )
     except ValueError as exc:
@@ -65,15 +67,18 @@ def parse_row(row: Mapping[str, str | None]) -> Observation:
         raise ValueError("non_finite")
     if not 0 < minutes <= MAX_EXPOSURE_MINUTES:
         raise ValueError("exposure_out_of_range")
+    ambient_low, ambient_high = AMBIENT_RANGE_C
     low, high = TEMP_RANGE_C
-    if not all(low <= value <= high for value in (ambient, initial, measured)):
+    if not (ambient_low <= ambient <= ambient_high) or not all(
+        low <= value <= high for value in (initial, measured)
+    ):
         raise ValueError("temperature_out_of_range")
     if initial - ambient < MIN_COOLING_SIGNAL_C:
         raise ValueError("no_cooling_signal")
     if measured > initial + MEASUREMENT_MARGIN_C or measured < ambient - MEASUREMENT_MARGIN_C:
         raise ValueError("measurement_implausible")
-    packaging = _normalize_label(row["packaging_type"])
-    category = _normalize_label(row["food_category"])
+    packaging = _normalize_label(row.get("packaging_type"))
+    category = _normalize_label(row.get("food_category"))
     if not packaging or not category:
         raise ValueError("missing_label")
     if packaging not in SUPPORTED_PACKAGING_TYPES:
@@ -87,12 +92,16 @@ def read_observations(path: Path) -> ReadResult:
     """Read and validate a CSV. Bad rows are counted by reason, never silently trusted."""
     observations: list[Observation] = []
     rejected: Counter[str] = Counter()
-    with path.open(newline="", encoding="utf-8") as handle:
+    with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
+        if reader.fieldnames:
+            reader.fieldnames = [name.strip() for name in reader.fieldnames]
         missing = set(CSV_COLUMNS) - set(reader.fieldnames or [])
         if missing:
             raise ValueError(f"missing columns: {sorted(missing)}")
         for row in reader:
+            if not any((value or "").strip() for value in row.values()):
+                continue
             try:
                 observations.append(parse_row(row))
             except ValueError as exc:

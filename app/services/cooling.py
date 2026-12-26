@@ -3,7 +3,7 @@
     T(t) = T_ambient + (T_initial - T_ambient) * 2^(-t / half_life)
 
 DEFAULT constants below are ASSUMED engineering estimates, not measurements. Replace them with
-values fitted from real probe data via `python -m app.ml.calibrate` (see docs/).
+values fitted from real probe data via `python -m app.ml.calibrate` (see measurement-protocol.md).
 """
 
 import json
@@ -47,9 +47,10 @@ class CoolingParameters:
     temp_uncertainty_c: float | None = None
 
     def packaging_half_life(self, packaging_type: str) -> float:
-        return self.packaging_half_life_min.get(
-            packaging_type, self.packaging_half_life_min["unknown"]
+        fallback = self.packaging_half_life_min.get(
+            "unknown", DEFAULT_PACKAGING_HALF_LIFE_MIN["unknown"]
         )
+        return self.packaging_half_life_min.get(packaging_type, fallback)
 
     def half_life_min(self, packaging_type: str, food_category: str) -> float:
         factor = self.category_factor.get(food_category, UNKNOWN_CATEGORY_FACTOR)

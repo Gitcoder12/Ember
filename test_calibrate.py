@@ -123,3 +123,29 @@ def test_near_zero_fit_uncertainty_remains_loadable(tmp_path: Path) -> None:
     path = tmp_path / "near-perfect-calibration.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
     assert load_parameters(path).temp_uncertainty_c >= 0.01
+
+
+def test_negative_bootstrap_rounds_raises_and_cli_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = generate_observations(30, seed=9)
+    with pytest.raises(ValueError, match="non-negative"):
+        calibrate(rows, bootstrap_rounds=-1)
+    csv_path = tmp_path / "m.csv"
+    write_observations(csv_path, rows)
+    assert main([str(csv_path), "-o", str(tmp_path / "out.json"), "--bootstrap", "-1"]) == 2
+    assert "non-negative" in capsys.readouterr().err
+
+
+def test_cli_creates_nested_output_dir_and_reports_categories(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = generate_observations(40, seed=1)
+    csv_path = tmp_path / "m.csv"
+    out_path = tmp_path / "nested" / "dir" / "calibration.json"
+    write_observations(csv_path, rows)
+    assert main([str(csv_path), "-o", str(out_path), "--bootstrap", "0"]) == 0
+    output = capsys.readouterr().out
+    assert "category factor [95% CI]:" in output
+    assert "kept default" in output
+    assert out_path.exists()

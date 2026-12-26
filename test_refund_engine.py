@@ -22,3 +22,9 @@ def test_cold_rating_always_goes_to_review(
     result = assess_refund("cold", predicted_risk, SETTINGS)
     assert result.decision == "refund_review"
     assert result.model_corroborated is expected
+
+
+@pytest.mark.parametrize("bad_risk", [float("nan"), float("inf"), -0.1, 1.1, True])
+def test_assess_refund_rejects_invalid_probabilities(bad_risk: float) -> None:
+    with pytest.raises(ValueError, match="finite probability"):
+        assess_refund("cold", bad_risk, SETTINGS)
