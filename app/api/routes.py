@@ -19,10 +19,16 @@ router = APIRouter()
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
-@router.post("/predictions/heat-risk", response_model=HeatRiskResponse)
+@router.post(
+    "/predictions/heat-risk",
+    response_model=HeatRiskResponse,
+    tags=["predictions"],
+    summary="Predict cold-meal arrival risk",
+)
 def heat_risk(
     payload: HeatRiskRequest, request: Request, settings: SettingsDep
 ) -> HeatRiskResponse:
+    """Estimate arrival temperature, cold-meal probability, action, and counterfactual causes."""
     result = predict_heat_risk(payload, settings)
     logger.info(
         "heat_risk request_id=%s risk=%.3f action=%s",
@@ -33,9 +39,14 @@ def heat_risk(
     return result
 
 
-@router.post("/ratings", response_model=RatingResponse)
+@router.post(
+    "/ratings",
+    response_model=RatingResponse,
+    tags=["ratings"],
+    summary="Evaluate a post-delivery heat rating",
+)
 def evaluate_rating(payload: RatingRequest, settings: SettingsDep) -> RatingResponse:
-    """Evaluate a heat rating. Persistence is not implemented yet, so nothing is stored."""
+    """Evaluate a heat rating for refund triage. Persistence is not implemented yet."""
     assessment = assess_refund(payload.temperature_rating, payload.predicted_heat_risk, settings)
     return RatingResponse(
         order_id=payload.order_id,

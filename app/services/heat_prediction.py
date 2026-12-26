@@ -69,6 +69,15 @@ def _evaluate(
     return arrival_c, risk
 
 
+def _best_packaging(parameters: CoolingParameters) -> str:
+    candidates = [name for name in parameters.packaging_half_life_min if name != "unknown"]
+    return max(
+        candidates,
+        key=lambda name: parameters.packaging_half_life_min[name],
+        default=BEST_PACKAGING,
+    )
+
+
 def _explain(
     scenario: _Scenario, baseline_risk: float, settings: Settings, parameters: CoolingParameters
 ) -> list[RiskFactor]:
@@ -78,7 +87,7 @@ def _explain(
         "delivery_duration": replace(
             scenario, delivery_minutes=min(scenario.delivery_minutes, TARGET_DELIVERY_MINUTES)
         ),
-        "packaging": replace(scenario, packaging_type=BEST_PACKAGING),
+        "packaging": replace(scenario, packaging_type=_best_packaging(parameters)),
         "cold_weather": replace(scenario, ambient_c=max(scenario.ambient_c, NEUTRAL_AMBIENT_C)),
     }
     factors = []

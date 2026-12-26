@@ -1,26 +1,31 @@
 import logging
+from typing import Annotated
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.routes import router
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.middleware import RequestIdMiddleware
 from app.services.heat_prediction import resolve_parameters
 
 logger = logging.getLogger("ember")
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     resolve_parameters(settings)  # fail fast on a missing or corrupt calibration file
     logging.basicConfig(
-        level=settings.log_level.upper(),
+        level=settings.log_level,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     application = FastAPI(
         title="Ember",
-        description="Heat-aware intelligence for food delivery.",
+        description=(
+            "Heat-aware intelligence for food delivery. Predicts cold-meal risk using Newton's "
+            "law of cooling (with optional probe-data calibration) and triages cold ratings."
+        ),
         version="0.1.0",
     )
     application.add_middleware(RequestIdMiddleware)
@@ -39,7 +44,24 @@ def create_app() -> FastAPI:
             response.headers["X-Request-ID"] = request_id
         return response
 
-    @application.get("/health", tags=["system"])
+    @application.get("/", tags=["system"], summary="Service overview and API links")
+    def root(active_settings: SettingsDep) -> dict[str, object]:
+        return {
+            "service": "ember",
+            "version": "0.1.0",
+            "description": "Heat-aware intelligence for food delivery.",
+            "calibration_mode": (
+                "calibrated" if active_settings.calibration_path is not None else "assumed_defaults"
+            ),
+            "docs_url": "/docs",
+            "health_url": "/health",
+            "endpoints": {
+                "predict_heat_risk": "POST /api/v1/predictions/heat-risk",
+                "evaluate_rating": "POST /api/v1/ratings",
+            },
+        }
+
+    @application.get("/health", tags=["system"], summary="Liveness check")
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "ember"}
 

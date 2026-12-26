@@ -125,3 +125,10 @@ def test_non_finite_cooling_inputs_are_rejected(field: str, value: float) -> Non
 def test_probability_rejects_non_finite_inputs(threshold: float, mean: float, sigma: float) -> None:
     with pytest.raises(ValueError, match="finite"):
         probability_below(threshold, mean, sigma)
+
+
+def test_custom_parameters_without_unknown_packaging_fall_back_safely() -> None:
+    from app.services.cooling import DEFAULT_PACKAGING_HALF_LIFE_MIN, CoolingParameters
+
+    params = CoolingParameters(packaging_half_life_min={"standard": 50.0}, category_factor={})
+    assert params.packaging_half_life("foil") == DEFAULT_PACKAGING_HALF_LIFE_MIN["unknown"]

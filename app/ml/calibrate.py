@@ -227,6 +227,8 @@ def calibrate(
     base: CoolingParameters = DEFAULT_PARAMETERS,
     rows_rejected: dict[str, int] | None = None,
 ) -> CalibrationResult:
+    if bootstrap_rounds < 0:
+        raise ValueError("bootstrap_rounds must be non-negative")
     if len(observations) < MIN_ROWS_TOTAL:
         raise CalibrationError(
             f"need at least {MIN_ROWS_TOTAL} valid rows, got {len(observations)}"
@@ -264,16 +266,26 @@ def calibrate(
     )
 
 
+def _format_group_lines(fits: Sequence[GroupFit], *, decimals: int) -> list[str]:
+    lines: list[str] = []
+    for fit in fits:
+        value_fmt = f"{fit.value:6.{decimals}f}"
+        if fit.fitted and fit.ci_low is not None and fit.ci_high is not None:
+            interval = f"[{fit.ci_low:.{decimals}f}, {fit.ci_high:.{decimals}f}]"
+            lines.append(f"  {fit.name:<12} n={fit.n:<5} {value_fmt}  {interval}")
+        else:
+            state = "fitted" if fit.fitted else f"kept default (n<{MIN_ROWS_PER_GROUP})"
+            lines.append(f"  {fit.name:<12} n={fit.n:<5} {value_fmt}  {state}")
+    return lines
+
+
 def format_report(result: CalibrationResult) -> str:
     lines = [f"rows used: {result.rows_used}   rejected: {result.rows_rejected or 0}"]
     lines.append("packaging half-life (min) [95% CI]:")
-    for fit in result.packaging:
-        if fit.fitted and fit.ci_low is not None and fit.ci_high is not None:
-            interval = f"[{fit.ci_low:.1f}, {fit.ci_high:.1f}]"
-            lines.append(f"  {fit.name:<10} n={fit.n:<5} {fit.value:6.1f}  {interval}")
-        else:
-            state = "fitted" if fit.fitted else f"kept default (n<{MIN_ROWS_PER_GROUP})"
-            lines.append(f"  {fit.name:<10} n={fit.n:<5} {fit.value:6.1f}  {state}")
+    lines.extend(_format_group_lines(result.packaging, decimals=1))
+    if result.categories:
+        lines.append("category factor [95% CI]:")
+        lines.extend(_format_group_lines(result.categories, decimals=2))
     lines.append(
         f"error in-sample: {result.rmse_c:.2f} C   "
         f"(assumed defaults: {result.baseline_rmse_c:.2f} C)"
@@ -306,6 +318,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             bootstrap_rounds=args.bootstrap,
             rows_rejected=data.rejected,
         )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result.to_dict(), indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError) as exc:
         print(f"calibration failed: {exc}", file=sys.stderr)
