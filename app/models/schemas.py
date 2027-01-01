@@ -162,3 +162,153 @@ class RatingResponse(BaseModel):
     temperature_rating: TemperatureRating
     refund_decision: RefundDecision
     model_corroborated: bool | None
+
+
+class BatchOrderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    order_id: Identifier
+    food_category: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,49}$")
+    packaging_type: PackagingType
+    drop_lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    drop_lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    already_elapsed_minutes: float = Field(default=0.0, ge=0, le=120, allow_inf_nan=False)
+
+    @field_validator("food_category", "packaging_type", mode="before")
+    @classmethod
+    def _norm(cls, value: object) -> object:
+        return _normalize_label(value)
+
+
+class BatchOptimizeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rider_lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    rider_lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    orders: list[BatchOrderIn] = Field(min_length=1, max_length=10)
+    ambient_temperature_c: float = Field(default=28.0, ge=-30, le=55, allow_inf_nan=False)
+    wind_kmh: float = Field(default=0.0, ge=0, le=150, allow_inf_nan=False)
+    rain_mm_hr: float = Field(default=0.0, ge=0, le=100, allow_inf_nan=False)
+    traffic_multiplier: float = Field(default=1.0, ge=0.6, le=3.0, allow_inf_nan=False)
+
+
+class BatchStopOut(BaseModel):
+    order_id: str
+    sequence_index: int
+    leg_distance_km: float
+    cumulative_minutes: float
+    cold_cliff_limit_minutes: float
+    predicted_arrival_temp_c: float
+    cold_margin_minutes: float
+    arrives_hot: bool
+
+
+class BatchOptimizeResponse(BaseModel):
+    algorithm: str
+    total_distance_km: float
+    total_duration_minutes: float
+    cold_orders_count: int
+    naive_nearest_cold_orders_count: int
+    ordered_stops: list[BatchStopOut]
+
+
+class RiderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rider_id: Identifier
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+class DispatchOrderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    order_id: Identifier
+    restaurant_lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    restaurant_lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    drop_lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    drop_lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    food_category: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,49}$")
+    packaging_type: PackagingType
+    kitchen_prep_remaining_minutes: float = Field(default=0.0, ge=0, le=90, allow_inf_nan=False)
+
+    @field_validator("food_category", "packaging_type", mode="before")
+    @classmethod
+    def _norm(cls, value: object) -> object:
+        return _normalize_label(value)
+
+
+class AssignRidersRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    riders: list[RiderIn] = Field(min_length=1, max_length=25)
+    orders: list[DispatchOrderIn] = Field(min_length=1, max_length=25)
+    ambient_temperature_c: float = Field(default=28.0, ge=-30, le=55, allow_inf_nan=False)
+    wind_kmh: float = Field(default=0.0, ge=0, le=150, allow_inf_nan=False)
+    rain_mm_hr: float = Field(default=0.0, ge=0, le=100, allow_inf_nan=False)
+    traffic_multiplier: float = Field(default=1.0, ge=0.6, le=3.0, allow_inf_nan=False)
+
+
+class RiderAssignmentOut(BaseModel):
+    rider_id: str
+    order_id: str
+    pickup_minutes: float
+    transit_minutes: float
+    counter_wait_minutes: float
+    recommended_dispatch_delay_minutes: float
+    predicted_arrival_temp_c: float
+    thermal_cost_score: float
+
+
+class AssignRidersResponse(BaseModel):
+    algorithm: str
+    assignments: list[RiderAssignmentOut]
+
+
+class OrderSafetyCheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    restaurant_id: Identifier
+    restaurant_name: str | None = Field(default=None, max_length=160)
+    city: str | None = Field(default=None, max_length=80)
+    fssai_license: str | None = Field(default=None, max_length=32)
+    food_category: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,49}$")
+    distance_km: float = Field(ge=0, le=50, allow_inf_nan=False)
+    estimated_delivery_minutes: int = Field(ge=0, le=240)
+    pickup_delay_minutes: int = Field(ge=0, le=120)
+    packaging_type: PackagingType
+    ambient_temperature_c: float | None = Field(default=None, ge=-30, le=55, allow_inf_nan=False)
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lon: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    use_live_weather: bool = False
+
+    @field_validator("food_category", "packaging_type", mode="before")
+    @classmethod
+    def _norm(cls, value: object) -> object:
+        return _normalize_label(value)
+
+
+class CivicShieldSummaryOut(BaseModel):
+    verdict: Literal["SAFE", "CAUTION", "HIGH_RISK", "BLOCKED_BLACKLIST", "UNVERIFIED"]
+    personal_blacklisted: bool
+    blacklist_reasons: list[str]
+    hygiene_score: float | None
+    fssai_format_valid: bool | None
+    public_red_flag: bool
+    source: str
+
+
+class OrderSafetyCheckResponse(BaseModel):
+    unified_verdict: Literal[
+        "SAFE_AND_HOT",
+        "CAUTION",
+        "COLD_RISK_HIGH",
+        "AVOID_HYGIENE_RISK",
+        "BLOCKED_BLACKLIST",
+    ]
+    summary: str
+    cold_cliff_limit_minutes: float
+    ambient_temperature_c: float
+    weather_source: str
+    heat: HeatRiskResponse
+    civicshield: CivicShieldSummaryOut
