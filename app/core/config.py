@@ -27,10 +27,12 @@ class Settings(BaseSettings):
 
     # JSON written by `python -m app.ml.calibrate`; overrides the assumed cooling constants.
     calibration_path: Path | None = None
+    # Optional CivicShield backend base URL for unified hygiene & personal blacklist checks.
+    civicshield_url: str | None = None
 
     log_level: LogLevel = "INFO"
 
-    @field_validator("calibration_path", mode="before")
+    @field_validator("calibration_path", "civicshield_url", mode="before")
     @classmethod
     def _empty_path_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
